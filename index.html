@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulateur PAC Air-Air Réversible — 10 Cas Pratiques</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% -10%, #162540 0%, #070b12 65%);
+      color: #eef4ff;
+    }
+
+    /* Animation des flux frigorifiques dans le schéma SVG */
+    .pipe-flow {
+      stroke-dasharray: 10 8;
+      animation: flowAnim 1.1s linear infinite;
+    }
+
+    .pipe-flow.paused {
+      animation-play-state: paused;
+    }
+
+    .pipe-flow.reverse {
+      animation-direction: reverse;
+    }
+
+    @keyframes flowAnim {
+      to {
+        stroke-dashoffset: -18;
+      }
+    }
+
+    /* Personnalisation fine des curseurs */
+    input[type="range"] {
+      accent-color: #19b5fe;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-3 sm:p-6">
+  <div class="max-w-7xl mx-auto grid gap-4 sm:gap-5">
+    <!-- En-tête de l'application et indicateurs globaux -->
+    <header class="flex flex-wrap justify-between items-center gap-3 bg-[#0e1624] border border-white/10 rounded-2xl px-4 sm:px-6 py-4 shadow-lg">
+      <div>
+        <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-white">Simulateur PAC Air-Air Réversible</h1>
+        <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Cycle thermodynamique, vanne 4 voies, détente et 10 cas pratiques de diagnostic &amp; exploitation</p>
+      </div>
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <div class="bg-[#142034] border border-white/10 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold">
+          Score : <strong id="scoreVal" class="text-amber-400">0</strong> / 10
+        </div>
+        <div class="bg-[#142034] border border-white/10 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold">
+          Cas : <strong id="caseCounter" class="text-sky-400">1 / 10</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- Barre de sélection des 10 cas pratiques -->
+    <nav id="casesBar" aria-label="Sélection des 10 cas pratiques" class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2"></nav>
+
+    <!-- Grille principale : Schéma thermodynamique à gauche, Atelier & Cas pratique à droite -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+      <!-- Colonne Gauche : Synoptique SVG + Télémétrie -->
+      <section class="lg:col-span-7 bg-[#0e1624] border border-white/10 rounded-2xl p-4 sm:p-5 shadow-lg">
+        <div class="flex justify-between items-center mb-3">
+          <span class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-400">Synoptique du circuit frigorifique</span>
+          <span id="modeBadge" class="text-xs sm:text-sm font-extrabold tracking-wide text-amber-400">MODE CHAUD</span>
+        </div>
+
+        <!-- Schéma SVG corrigé avec sens strict du fluide frigorigène (viewBox 1000x570) -->
+        <div class="w-full overflow-hidden rounded-xl border border-white/10 bg-[#060910]">
+          <svg id="circuit" viewBox="0 0 1000 570" class="w-full h-auto block" role="img" aria-label="Schéma thermodynamique exact de la pompe à chaleur air-air réversible">
+            <defs>
+              <linearGradient id="condGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#ff3b2f" />
+                <stop offset="100%" stop-color="#ff9436" />
+              </linearGradient>
+              <linearGradient id="evapGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#22d3ee" />
+                <stop offset="100%" stop-color="#0256d6" />
+              </linearGradient>
+              <linearGradient id="compGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#4e628c" />
+                <stop offset="100%" stop-color="#2a354d" />
+              </linearGradient>
+            </defs>
+
+            <!-- Titres et sous-titres des échangeurs gauche (Intérieur) et droit (Extérieur) -->
+            <text id="leftTitle" x="165" y="42" fill="#ffffff" font-size="22" font-weight="800" font-style="italic" text-anchor="middle">CONDENSEUR</text>
+            <text x="165" y="60" fill="#94a3b8" font-size="12" font-weight="600" text-anchor="middle">(Unité Intérieure)</text>
+
+            <text id="rightTitle" x="835" y="42" fill="#ffffff" font-size="22" font-weight="800" font-style="italic" text-anchor="middle">EVAPORATEUR</text>
+            <text x="835" y="60" fill="#94a3b8" font-size="12" font-weight="600" text-anchor="middle">(Unité Extérieure)</text>
+
+            <!-- ======================================================================= -->
+            <!-- 1. REFOULEMENT COMPRESSEUR -> ENTRÉE HAUTE V4V (TOUJOURS HP CHAUDE)     -->
+            <!-- ======================================================================= -->
+            <path id="pipeCompV4V" d="M 575 112 L 620 112 L 620 74 L 355 74 L 355 96" fill="none" stroke="#ff5a36" stroke-width="5" stroke-linejoin="round" class="pipe-flow fixed-flow" />
+            <!-- Flèche fixe vers la gauche (refoulement -> entrée haute V4V) -->
+            <polygon points="484,74 496,68 496,80" fill="#ff5a36" />
+            <text x="490" y="57" fill="#fca5a5" font-size="13" font-weight="600" text-anchor="middle">Vapeur HP (Refoulement)</text>
+
+            <!-- ======================================================================= -->
+            <!-- 2. PORT CENTRAL INFÉRIEUR V4V -> ASPIRATION COMPRESSEUR (TOUJOURS BP)   -->
+            <!-- ======================================================================= -->
+            <path id="pipeV4VAsp" d="M 355 142 L 355 182 L 425 182" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linejoin="round" class="pipe-flow fixed-flow" />
+            <!-- Flèche fixe vers la droite (port central V4V -> aspiration compresseur) -->
+            <polygon points="402,182 390,176 390,188" fill="#38bdf8" />
+            <text x="348" y="204" fill="#7dd3fc" font-size="13" font-weight="600" text-anchor="middle">Vapeur BP (Aspiration)</text>
+
+            <!-- ======================================================================= -->
+            <!-- 3. BRANCHE RÉVERSIBLE GAUCHE : PORT GAUCHE V4V <-> ÉCHANGEUR GAUCHE     -->
+            <!--    Tracé orienté de V4V vers Échangeur Gauche (reverse en mode Froid)    -->
+            <!-- ======================================================================= -->
+            <path id="pipeV4VLeft" d="M 332 142 L 332 162 L 165 162 L 165 194" fill="none" stroke="#ff5a36" stroke-width="5" stroke-linejoin="round" class="pipe-flow rev-left" />
+            <polygon id="arrowV4VLeft" points="236,162 248,156 248,168" fill="#ff5a36" />
+            <text id="lblTopLeft" x="242" y="148" fill="#fca5a5" font-size="12.5" font-weight="600" text-anchor="middle">Vapeur HP</text>
+
+            <!-- ======================================================================= -->
+            <!-- 4. BRANCHE RÉVERSIBLE DROITE : PORT DROIT V4V <-> ÉCHANGEUR DROIT       -->
+            <!--    Tracé orienté de V4V vers Échangeur Droit (reverse en mode Chaud)    -->
+            <!-- ======================================================================= -->
+            <path id="pipeV4VRight" d="M 378 142 L 378 162 L 835 162 L 835 194" fill="none" stroke="#19b5fe" stroke-width="5" stroke-linejoin="round" class="pipe-flow rev-right reverse" />
+            <polygon id="arrowV4VRight" points="658,162 670,156 670,168" fill="#19b5fe" />
+            <text id="lblTopRight" x="664" y="148" fill="#7dd3fc" font-size="12.5" font-weight="600" text-anchor="middle">Vapeur BP</text>
+
+            <!-- ======================================================================= -->
+            <!-- 5. LIGNE LIQUIDE / DIPHASIQUE BASSE (GAUCHE <-> DÉTENDEUR <-> DROITE)   -->
+            <!--    Tracé orienté de Gauche vers Droite (reverse en mode Froid)          -->
+            <!-- ======================================================================= -->
+            <path id="pipeBotLeft" d="M 165 418 L 165 504 L 460 504" fill="none" stroke="#ff6b3d" stroke-width="5" stroke-linejoin="round" class="pipe-flow rev-bot" />
+            <polygon id="arrowBotLeft" points="318,504 306,498 306,510" fill="#ff6b3d" />
+            <text id="lblBotLeft" x="312" y="488" fill="#fdba74" font-size="13" font-weight="600" text-anchor="middle">Liquide HP</text>
+
+            <path id="pipeBotRight" d="M 540 504 L 835 504 L 835 418" fill="none" stroke="#19b5fe" stroke-width="5" stroke-linejoin="round" class="pipe-flow rev-bot" />
+            <polygon id="arrowBotRight" points="694,504 682,498 682,510" fill="#19b5fe" />
+            <text id="lblBotRight" x="688" y="488" fill="#7dd3fc" font-size="13" font-weight="600" text-anchor="middle">Diphasique BP</text>
+
+            <!-- ======================================================================= -->
+            <!-- ÉCHANGEUR GAUCHE (Unité Intérieure)                                     -->
+            <!-- ======================================================================= -->
+            <rect id="leftCoil" x="75" y="194" width="180" height="224" rx="16" fill="url(#condGrad)" stroke="#ff9e5e" stroke-width="2" />
+            <g stroke="#24110c" stroke-width="3.5" opacity="0.68" stroke-linecap="round">
+              <line x1="106" y1="216" x2="106" y2="396" />
+              <line x1="145" y1="216" x2="145" y2="396" />
+              <line x1="185" y1="216" x2="185" y2="396" />
+              <line x1="224" y1="216" x2="224" y2="396" />
+            </g>
+
+            <!-- État physique dans l'échangeur gauche -->
+            <text id="leftStateText" x="336" y="298" fill="#e2e8f0" font-size="13.5" font-weight="500" text-anchor="middle">
+              <tspan id="leftStateLine1" x="336" dy="0">Condensation</tspan>
+              <tspan id="leftStateLine2" x="336" dy="18">(Vapeur → Liquide HP)</tspan>
+            </text>
+
+            <!-- ======================================================================= -->
+            <!-- ÉCHANGEUR DROIT (Unité Extérieure)                                      -->
+            <!-- ======================================================================= -->
+            <rect id="rightCoil" x="745" y="194" width="180" height="224" rx="16" fill="url(#evapGrad)" stroke="#67e8f9" stroke-width="2" />
+            <g stroke="#082038" stroke-width="3.5" opacity="0.68" stroke-linecap="round">
+              <line x1="776" y1="216" x2="776" y2="396" />
+              <line x1="815" y1="216" x2="815" y2="396" />
+              <line x1="855" y1="216" x2="855" y2="396" />
+              <line x1="894" y1="216" x2="894" y2="396" />
+            </g>
+
+            <!-- État physique dans l'échangeur droit -->
+            <text id="rightStateText" x="664" y="298" fill="#e2e8f0" font-size="13.5" font-weight="500" text-anchor="middle">
+              <tspan id="rightStateLine1" x="664" dy="0">Évaporation</tspan>
+              <tspan id="rightStateLine2" x="664" dy="18">(Liquide → Vapeur BP)</tspan>
+            </text>
+
+            <!-- ======================================================================= -->
+            <!-- COMPRESSEUR                                                             -->
+            <!-- ======================================================================= -->
+            <rect x="425" y="96" width="150" height="226" rx="20" fill="url(#compGrad)" stroke="#7c93c3" stroke-width="2" />
+            <rect x="415" y="319" width="170" height="10" rx="5" fill="#5c719e" />
+            <!-- Boîtier électrique latéral gauche du compresseur -->
+            <rect x="408" y="210" width="17" height="50" rx="3" fill="#3a4c70" stroke="#7c93c3" stroke-width="1.5" />
+            <circle id="compLed" cx="416.5" cy="247" r="5" fill="#22c55e" />
+            <!-- Piquages aspiration & refoulement -->
+            <rect x="422" y="173" width="11" height="18" rx="2" fill="#475c87" />
+            <rect x="572" y="103" width="13" height="18" rx="2" fill="#475c87" />
+
+            <text x="500" y="356" fill="#ffffff" font-size="22" font-weight="800" font-style="italic" text-anchor="middle">COMPRESSEUR</text>
+
+            <!-- ======================================================================= -->
+            <!-- VANNE 4 VOIES AVEC AIGUILLAGE INTERNE DYNAMIQUE                         -->
+            <!-- ======================================================================= -->
+            <g id="v4vGroup">
+              <!-- Corps principal sombre avec contour rouge pour voir les canaux internes -->
+              <rect x="347" y="95" width="16" height="12" fill="#ef4444" />
+              <rect x="316" y="107" width="78" height="26" rx="4" fill="#1e293b" stroke="#ef4444" stroke-width="2.5" />
+              <!-- 3 piquages inférieurs : Gauche (332), Centre Aspiration (355), Droit (378) -->
+              <rect x="326" y="133" width="12" height="10" fill="#ef4444" />
+              <rect x="349" y="133" width="12" height="10" fill="#38bdf8" />
+              <rect x="372" y="133" width="12" height="10" fill="#ef4444" />
+              <!-- Voies internes dynamiques mises à jour par JS -->
+              <path id="v4vHotPath" d="M 355 107 C 355 118, 332 118, 332 133" fill="none" stroke="#ff5a36" stroke-width="4" stroke-linecap="round" />
+              <path id="v4vColdPath" d="M 378 133 C 378 121, 355 121, 355 133" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" />
+              <text x="308" y="124" fill="#f87171" font-size="11.5" font-weight="800" text-anchor="end">Vanne 4 voies</text>
+            </g>
+
+            <!-- ======================================================================= -->
+            <!-- DÉTENDEUR ÉLECTRONIQUE (EEV)                                            -->
+            <!-- ======================================================================= -->
+            <text x="500" y="438" fill="#ffffff" font-size="21" font-weight="800" font-style="italic" text-anchor="middle">DETENDEUR</text>
+            <g id="detGroup">
+              <rect x="480" y="450" width="40" height="36" rx="8" fill="#5b88b8" stroke="#93c5fd" stroke-width="1.5" />
+              <line x1="500" y1="486" x2="500" y2="504" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="4 3" />
+              <polygon points="462,486 500,504 462,522" fill="#d95f18" />
+              <polygon points="538,486 500,504 538,522" fill="#d95f18" />
+            </g>
+          </svg>
+        </div>
+
+        <!-- Télémétrie en direct sous le schéma -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3">
+          <div class="bg-[#080d16] border border-white/10 rounded-xl p-3">
+            <div class="text-xs text-slate-400">Échangeur Intérieur</div>
+            <div id="mIndoor" class="text-sm sm:text-base font-bold text-white mt-0.5">Condenseur (Chaud)</div>
+          </div>
+          <div class="bg-[#080d16] border border-white/10 rounded-xl p-3">
+            <div class="text-xs text-slate-400">Échangeur Extérieur</div>
+            <div id="mOutdoor" class="text-sm sm:text-base font-bold text-white mt-0.5">Évaporateur (Froid)</div>
+          </div>
+          <div class="bg-[#080d16] border border-white/10 rounded-xl p-3">
+            <div class="text-xs text-slate-400">Ouverture Détendeur / COP est.</div>
+            <div id="mCop" class="text-sm sm:text-base font-bold text-sky-400 mt-0.5">55% · COP ~ 3.6</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Colonne Droite : Réglages PAC + Cas Pratique -->
+      <section class="lg:col-span-5 bg-[#0e1624] border border-white/10 rounded-2xl p-4 sm:p-5 shadow-lg">
+        <div class="flex justify-between items-center mb-3">
+          <span class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-400">Atelier &amp; Cas Pratique</span>
+          <button id="resetSimBtn" type="button" class="bg-[#142034] hover:bg-[#1c2c47] text-slate-200 border border-white/10 px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+            Réinitialiser PAC
+          </button>
+        </div>
+
+        <!-- Panneau de contrôle de la PAC -->
+        <div class="grid gap-3">
+          <!-- Mode / Vanne 4 voies -->
+          <div class="bg-[#142034] border border-white/10 rounded-xl p-3">
+            <div class="flex justify-between text-xs sm:text-sm mb-2">
+              <span class="text-slate-400">Mode / Vanne 4 voies</span>
+              <span id="lblMode" class="font-bold text-white">Chaud (V4V repos)</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" class="seg-btn selected px-2.5 py-2 rounded-lg text-xs font-semibold border transition" data-mode="heat">
+                Chaud (V4V repos)
+              </button>
+              <button type="button" class="seg-btn px-2.5 py-2 rounded-lg text-xs font-semibold border transition" data-mode="cool">
+                Froid (V4V inversée)
+              </button>
+            </div>
+          </div>
+
+          <!-- Régime Compresseur -->
+          <div class="bg-[#142034] border border-white/10 rounded-xl p-3">
+            <div class="flex justify-between text-xs sm:text-sm mb-2">
+              <span class="text-slate-400">Compresseur</span>
+              <span id="lblComp" class="font-bold text-white">Nominal (100%)</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" class="seg-btn px-2 py-2 rounded-lg text-xs font-semibold border transition" data-comp="off">
+                Arrêt
+              </button>
+              <button type="button" class="seg-btn px-2 py-2 rounded-lg text-xs font-semibold border transition" data-comp="low">
+                Bas régime
+              </button>
+              <button type="button" class="seg-btn selected px-2 py-2 rounded-lg text-xs font-semibold border transition" data-comp="high">
+                Nominal
+              </button>
+            </div>
+          </div>
+
+          <!-- Détendeur électronique -->
+          <div class="bg-[#142034] border border-white/10 rounded-xl p-3">
+            <div class="flex justify-between text-xs sm:text-sm mb-1.5">
+              <span class="text-slate-400">Détendeur électronique (EEV)</span>
+              <span id="lblDet" class="font-bold text-white">55 %</span>
+            </div>
+            <input type="range" id="detSlider" min="10" max="100" value="55" class="w-full cursor-pointer" />
+          </div>
+
+          <!-- Température extérieure -->
+          <div class="bg-[#142034] border border-white/10 rounded-xl p-3">
+            <div class="flex justify-between text-xs sm:text-sm mb-1.5">
+              <span class="text-slate-400">Température extérieure</span>
+              <span id="lblExt" class="font-bold text-white">+7 °C</span>
+            </div>
+            <input type="range" id="extSlider" min="-15" max="42" value="7" class="w-full cursor-pointer" />
+          </div>
+        </div>
+
+        <hr class="border-white/10 my-4" />
+
+        <!-- Zone d'énoncé et de QCM du cas pratique -->
+        <div>
+          <h2 id="scTitle" class="text-base sm:text-lg font-bold text-white mb-1.5"></h2>
+          <p id="scDesc" class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-3"></p>
+
+          <div id="scQuestion" class="bg-[#142034] border-l-4 border-amber-400 px-3.5 py-2.5 rounded-r-lg text-xs sm:text-sm font-medium text-white mb-3"></div>
+
+          <div id="scChoices" class="grid gap-2 mb-3.5"></div>
+
+          <div class="flex flex-wrap gap-2.5">
+            <button id="checkBtn" type="button" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition shadow">
+              Valider la réponse
+            </button>
+            <button id="nextBtn" type="button" class="bg-[#142034] hover:bg-[#1c2c47] text-slate-200 border border-white/10 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition">
+              Cas suivant →
+            </button>
+          </div>
+
+          <div id="feedbackBox" class="hidden mt-3.5 p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Base des 10 cas pratiques pédagogiques
+    const CASES = [
+      {
+        title: "Cas 1 : Passage du mode Chaud au mode Froid",
+        desc: "En plein mois de juillet (34 °C extérieur), l'utilisateur demande de rafraîchir le logement avec la PAC air-air réversible.",
+        question: "Quel organe inverse le sens de circulation des vapeurs issues du compresseur pour transformer l'unité intérieure en évaporateur ?",
+        choices: [
+          "Le détendeur, en inversant son cône",
+          "La vanne 4 voies, en aiguillant le refoulement vers l'échangeur extérieur",
+          "Le compresseur, en tournant en sens inverse"
+        ],
+        correct: 1,
+        preset: { mode: "cool", comp: "high", det: 55, ext: 34 },
+        explanation: "La vanne 4 voies inverse le trajet du fluide : en mode froid, le refoulement chaud va vers l'échangeur extérieur (qui devient condenseur) et l'échangeur intérieur devient évaporateur."
+      },
+      {
+        title: "Cas 2 : Givrage de l'échangeur extérieur en hiver",
+        desc: "À +2 °C extérieur et forte humidité en mode chauffage, du givre se forme progressivement sur la batterie extérieure.",
+        question: "Pourquoi l'échangeur extérieur givre-t-il alors qu'il produit du chaud à l'intérieur ?",
+        choices: [
+          "Parce qu'il fonctionne en évaporateur à une température inférieure à 0 °C, condensant puis gelant l'humidité de l'air",
+          "Parce que la vanne 4 voies est bloquée en mode froid",
+          "Parce que la ligne liquide est trop chaude"
+        ],
+        correct: 0,
+        preset: { mode: "heat", comp: "high", det: 55, ext: 2 },
+        explanation: "En mode chaud, l'échangeur extérieur est l'évaporateur : son fluide s'évapore à basse température (souvent sous 0 °C dès que l'air extérieur est frais), ce qui provoque le givrage de l'air humide."
+      },
+      {
+        title: "Cas 3 : Cycle de dégivrage inversé",
+        desc: "La batterie extérieure est prise en glace et le COP chute. La régulation lance un dégivrage par inversion de cycle.",
+        question: "Comment la PAC réversible fait-elle fondre le givre sur l'échangeur extérieur ?",
+        choices: [
+          "En coupant le compresseur et en ouvrant le détendeur à 100 %",
+          "En basculant temporairement la vanne 4 voies pour envoyer des gaz chauds vers l'échangeur extérieur",
+          "En envoyant du liquide sous-refroidi depuis le condenseur"
+        ],
+        correct: 1,
+        preset: { mode: "cool", comp: "high", det: 65, ext: 1 },
+        explanation: "Lors d'un dégivrage par inversion de cycle, la vanne 4 voies envoie les vapeurs chaudes du refoulement compresseur vers l'échangeur extérieur afin de faire fondre le givre."
+      },
+      {
+        title: "Cas 4 : Détendeur trop fermé (étranglement excessif)",
+        desc: "Le détendeur électronique est réglé très bas (15 %) alors que le compresseur tourne à régime nominal.",
+        question: "Quelle est la conséquence principale d'une fermeture excessive du détendeur ?",
+        choices: [
+          "Un manque de débit de fluide vers l'évaporateur, provoquant une baisse de puissance et une surchauffe élevée",
+          "Une inondation de liquide directement dans l'aspiration du compresseur",
+          "Une hausse de la pression d'évaporation"
+        ],
+        correct: 0,
+        preset: { mode: "heat", comp: "high", det: 15, ext: 7 },
+        explanation: "Un détendeur trop fermé freine le passage de la ligne liquide : l'évaporateur est sous-alimenté, la surchauffe augmente et la puissance thermique diminue."
+      },
+      {
+        title: "Cas 5 : Détendeur trop ouvert (risque coup de liquide)",
+        desc: "Le détendeur est ouvert à 95 % en mode froid, laissant passer trop de fluide vers l'évaporateur.",
+        question: "Quel risque majeur menace le compresseur si l'évaporation est incomplète à l'aspiration ?",
+        choices: [
+          "Une surchauffe du bobinage moteur par manque de refroidissement",
+          "Un coup de liquide (le liquide est incompressible et peut endommager les clapets/spirales)",
+          "Une baisse de la pression de refoulement"
+        ],
+        correct: 1,
+        preset: { mode: "cool", comp: "high", det: 95, ext: 30 },
+        explanation: "Si du fluide reste à l'état liquide jusqu'à l'aspiration du compresseur (surchauffe trop faible ou nulle), il peut provoquer un coup de liquide destructeur."
+      },
+      {
+        title: "Cas 6 : État du fluide en sortie de condenseur",
+        desc: "En mode chauffage nominal, le fluide traverse l'échangeur côté intérieur et cède sa chaleur à l'air ambiant.",
+        question: "Dans quel état physique doit se trouver le fluide frigorigène en sortie de condenseur vers la ligne liquide ?",
+        choices: [
+          "Vapeur saturée humide à basse pression",
+          "Liquide (idéalement sous-refroidi) à haute pression",
+          "Vapeur surchauffée à très basse température"
+        ],
+        correct: 1,
+        preset: { mode: "heat", comp: "high", det: 55, ext: 10 },
+        explanation: "En se condensant à haute pression, la vapeur cède sa chaleur latente et devient du liquide haute pression dans la ligne liquide, prêt pour la détente."
+      },
+      {
+        title: "Cas 7 : Rôle du compresseur dans le cycle",
+        desc: "Le compresseur aspire de la vapeur basse pression en provenance de l'évaporateur via la vanne 4 voies.",
+        question: "Quel est le rôle fondamental du compresseur ?",
+        choices: [
+          "Détendre le liquide pour abaisser sa température",
+          "Élever la pression et la température de la vapeur pour permettre la condensation à un niveau thermique utile",
+          "Transformer le fluide liquide en gaz sans changer la pression"
+        ],
+        correct: 1,
+        preset: { mode: "heat", comp: "high", det: 55, ext: 7 },
+        explanation: "Le compresseur élève la pression (et la température) de la vapeur afin que sa température de condensation soit supérieure à celle du milieu à chauffer."
+      },
+      {
+        title: "Cas 8 : Grand froid extérieur (-12 °C) en chauffage",
+        desc: "La température extérieure chute à -12 °C. L'écart de température entre l'air extérieur et l'évaporateur se réduit.",
+        question: "Comment évolue le COP (efficacité) de la PAC air-air par rapport à +7 °C extérieur ?",
+        choices: [
+          "Il augmente car l'air froid est plus dense",
+          "Il diminue car l'écart de pression/température entre source froide et source chaude est plus important et le travail du compresseur pèse davantage",
+          "Il reste strictement constant quel que soit le climat"
+        ],
+        correct: 1,
+        preset: { mode: "heat", comp: "high", det: 50, ext: -12 },
+        explanation: "Plus la température extérieure baisse, plus le saut thermique à franchir est grand et plus la puissance calorifique disponible diminue : le COP baisse."
+      },
+      {
+        title: "Cas 9 : Compresseur à l'arrêt",
+        desc: "La consigne de température intérieure est atteinte : le compresseur s'arrête.",
+        question: "Que se passe-t-il dans le circuit frigorifique lorsque le compresseur est à l'arrêt ?",
+        choices: [
+          "La circulation forcée du fluide s'interrompt et les pressions haute/basse tendent à s'équilibrer",
+          "La détente continue de produire du froid intense sans compresseur",
+          "La vanne 4 voies augmente la pression de refoulement"
+        ],
+        correct: 0,
+        preset: { mode: "heat", comp: "off", det: 55, ext: 18 },
+        explanation: "Sans compresseur, il n'y a plus d'élévation mécanique de pression ni de circulation active : les pressions tendent à s'équilibrer."
+      },
+      {
+        title: "Cas 10 : Ligne liquide entre condenseur et détendeur",
+        desc: "Vous observez la canalisation reliant la sortie du condenseur à l'entrée du détendeur.",
+        question: "Pourquoi cette canalisation est-elle appelée « Ligne Liquide » et quelle est sa pression ?",
+        choices: [
+          "Elle transporte du fluide à l'état liquide sous haute pression (HP)",
+          "Elle transporte du mélange diphasique sous basse pression (BP)",
+          "Elle transporte de la vapeur sèche sous vide partiel"
+        ],
+        correct: 0,
+        preset: { mode: "heat", comp: "high", det: 55, ext: 8 },
+        explanation: "Après condensation, le fluide est à l'état liquide à haute pression dans la ligne liquide jusqu'au détendeur, où chute la pression."
+      }
+    ];
+
+    // État global du simulateur
+    const state = {
+      currentCase: 0,
+      mode: "heat",
+      comp: "high",
+      det: 55,
+      ext: 7,
+      selectedChoice: null,
+      score: 0,
+      answered: Array(10).fill(null)
+    };
+
+    const casesBar = document.getElementById("casesBar");
+    const detSlider = document.getElementById("detSlider");
+    const extSlider = document.getElementById("extSlider");
+    const feedbackBox = document.getElementById("feedbackBox");
+
+    // Génération de la barre de navigation des 10 cas
+    function renderCasesBar() {
+      casesBar.innerHTML = "";
+      CASES.forEach((c, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isActive = idx === state.currentCase;
+        const status = state.answered[idx];
+
+        let dotColor = "bg-white/20";
+        if (status === "ok") dotColor = "bg-emerald-500";
+        if (status === "bad") dotColor = "bg-rose-500";
+
+        btn.className = `flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+          isActive
+            ? "bg-gradient-to-br from-[#1d3557] to-[#132238] border-sky-400 text-white shadow-md"
+            : "bg-[#0e1624] border-white/10 text-slate-300 hover:border-sky-400/60"
+        }`;
+
+        btn.innerHTML = `
+          <span class="w-2 h-2 rounded-full ${dotColor}"></span>
+          <span>Cas ${idx + 1}</span>
+        `;
+        btn.onclick = () => loadCase(idx);
+        casesBar.appendChild(btn);
+      });
+    }
+
+    // Stylisation des boutons segmentés (Mode et Compresseur)
+    function updateSegmentedButtons() {
+      document.querySelectorAll("[data-mode]").forEach(btn => {
+        const active = btn.dataset.mode === state.mode;
+        btn.className = `seg-btn px-2.5 py-2 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+          active
+            ? "bg-blue-600 border-blue-400 text-white shadow-sm"
+            : "bg-[#0e1624] border-white/10 text-slate-300 hover:border-white/30"
+        }`;
+      });
+
+      document.querySelectorAll("[data-comp]").forEach(btn => {
+        const active = btn.dataset.comp === state.comp;
+        btn.className = `seg-btn px-2 py-2 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+          active
+            ? "bg-blue-600 border-blue-400 text-white shadow-sm"
+            : "bg-[#0e1624] border-white/10 text-slate-300 hover:border-white/30"
+        }`;
+      });
+    }
+
+    // Mise à jour en temps réel du schéma SVG et de la télémétrie
+    function updateVisuals() {
+      const isHeat = state.mode === "heat";
+      const isRunning = state.comp !== "off";
+      const speedFactor = state.comp === "high" ? 1 : state.comp === "low" ? 0.65 : 0;
+
+      const modeBadge = document.getElementById("modeBadge");
+      modeBadge.textContent = isHeat ? "MODE CHAUD" : "MODE FROID";
+      modeBadge.className = `text-xs sm:text-sm font-extrabold tracking-wide ${isHeat ? "text-amber-400" : "text-sky-400"}`;
+
+      document.getElementById("lblMode").textContent = isHeat ? "Chaud (V4V repos)" : "Froid (V4V inversée)";
+
+      const compText = state.comp === "off" ? "Arrêt" : state.comp === "low" ? "Bas régime (65%)" : "Nominal (100%)";
+      document.getElementById("lblComp").textContent = compText;
+      document.getElementById("lblDet").textContent = `${state.det} %`;
+      document.getElementById("lblExt").textContent = `${state.ext > 0 ? "+" : ""}${state.ext} °C`;
+
+      // Titres et états diphasiques des échangeurs
+      document.getElementById("leftTitle").textContent = isHeat ? "CONDENSEUR" : "EVAPORATEUR";
+      document.getElementById("rightTitle").textContent = isHeat ? "EVAPORATEUR" : "CONDENSEUR";
+
+      document.getElementById("leftStateLine1").textContent = isHeat ? "Condensation" : "Évaporation";
+      document.getElementById("leftStateLine2").textContent = isHeat ? "(Vapeur → Liquide HP)" : "(Liquide → Vapeur BP)";
+
+      document.getElementById("rightStateLine1").textContent = isHeat ? "Évaporation" : "Condensation";
+      document.getElementById("rightStateLine2").textContent = isHeat ? "(Liquide → Vapeur BP)" : "(Vapeur → Liquide HP)";
+
+      document.getElementById("leftCoil").setAttribute("fill", isHeat ? "url(#condGrad)" : "url(#evapGrad)");
+      document.getElementById("leftCoil").setAttribute("stroke", isHeat ? "#ff9e5e" : "#67e8f9");
+
+      document.getElementById("rightCoil").setAttribute("fill", isHeat ? "url(#evapGrad)" : "url(#condGrad)");
+      document.getElementById("rightCoil").setAttribute("stroke", isHeat ? "#67e8f9" : "#ff9e5e");
+
+      // Références des branches réversibles, flèches et libellés d'état
+      const pipeV4VLeft = document.getElementById("pipeV4VLeft");
+      const pipeV4VRight = document.getElementById("pipeV4VRight");
+      const pipeBotLeft = document.getElementById("pipeBotLeft");
+      const pipeBotRight = document.getElementById("pipeBotRight");
+
+      const arrowV4VLeft = document.getElementById("arrowV4VLeft");
+      const arrowV4VRight = document.getElementById("arrowV4VRight");
+      const arrowBotLeft = document.getElementById("arrowBotLeft");
+      const arrowBotRight = document.getElementById("arrowBotRight");
+
+      const lblTopLeft = document.getElementById("lblTopLeft");
+      const lblTopRight = document.getElementById("lblTopRight");
+      const lblBotLeft = document.getElementById("lblBotLeft");
+      const lblBotRight = document.getElementById("lblBotRight");
+
+      const v4vHotPath = document.getElementById("v4vHotPath");
+      const v4vColdPath = document.getElementById("v4vColdPath");
+
+      if (isHeat) {
+        // MODE CHAUD :
+        // - V4V relie Refoulement (haut) -> Gauche (Condenseur) et Droite (Évaporateur) -> Aspiration (centre)
+        v4vHotPath.setAttribute("d", "M 355 107 C 355 118, 332 118, 332 133");
+        v4vColdPath.setAttribute("d", "M 378 133 C 378 121, 355 121, 355 133");
+
+        // - Branche gauche : V4V -> Condenseur (Vapeur HP, vers la gauche)
+        pipeV4VLeft.setAttribute("stroke", "#ff5a36");
+        pipeV4VLeft.classList.remove("reverse");
+        arrowV4VLeft.setAttribute("points", "236,162 248,156 248,168");
+        arrowV4VLeft.setAttribute("fill", "#ff5a36");
+        lblTopLeft.textContent = "Vapeur HP";
+        lblTopLeft.setAttribute("fill", "#fca5a5");
+
+        // - Ligne basse : Condenseur (gauche) -> Détendeur (Liquide HP) -> Évaporateur (droite, Diphasique BP)
+        pipeBotLeft.setAttribute("stroke", "#ff6b3d");
+        pipeBotLeft.classList.remove("reverse");
+        arrowBotLeft.setAttribute("points", "318,504 306,498 306,510");
+        arrowBotLeft.setAttribute("fill", "#ff6b3d");
+        lblBotLeft.textContent = "Liquide HP";
+        lblBotLeft.setAttribute("fill", "#fdba74");
+
+        pipeBotRight.setAttribute("stroke", "#19b5fe");
+        pipeBotRight.classList.remove("reverse");
+        arrowBotRight.setAttribute("points", "694,504 682,498 682,510");
+        arrowBotRight.setAttribute("fill", "#19b5fe");
+        lblBotRight.textContent = "Diphasique BP";
+        lblBotRight.setAttribute("fill", "#7dd3fc");
+
+        // - Branche droite : Évaporateur -> V4V (Vapeur BP, vers la gauche)
+        pipeV4VRight.setAttribute("stroke", "#19b5fe");
+        pipeV4VRight.classList.add("reverse");
+        arrowV4VRight.setAttribute("points", "658,162 670,156 670,168");
+        arrowV4VRight.setAttribute("fill", "#19b5fe");
+        lblTopRight.textContent = "Vapeur BP";
+        lblTopRight.setAttribute("fill", "#7dd3fc");
+      } else {
+        // MODE FROID :
+        // - V4V relie Refoulement (haut) -> Droite (Condenseur) et Gauche (Évaporateur) -> Aspiration (centre)
+        v4vHotPath.setAttribute("d", "M 355 107 C 355 118, 378 118, 378 133");
+        v4vColdPath.setAttribute("d", "M 332 133 C 332 121, 355 121, 355 133");
+
+        // - Branche droite : V4V -> Condenseur (Vapeur HP, vers la droite)
+        pipeV4VRight.setAttribute("stroke", "#ff5a36");
+        pipeV4VRight.classList.remove("reverse");
+        arrowV4VRight.setAttribute("points", "670,162 658,156 658,168");
+        arrowV4VRight.setAttribute("fill", "#ff5a36");
+        lblTopRight.textContent = "Vapeur HP";
+        lblTopRight.setAttribute("fill", "#fca5a5");
+
+        // - Ligne basse : Condenseur (droite) -> Détendeur (Liquide HP) -> Évaporateur (gauche, Diphasique BP)
+        pipeBotRight.setAttribute("stroke", "#ff6b3d");
+        pipeBotRight.classList.add("reverse");
+        arrowBotRight.setAttribute("points", "682,504 694,498 694,510");
+        arrowBotRight.setAttribute("fill", "#ff6b3d");
+        lblBotRight.textContent = "Liquide HP";
+        lblBotRight.setAttribute("fill", "#fdba74");
+
+        pipeBotLeft.setAttribute("stroke", "#19b5fe");
+        pipeBotLeft.classList.add("reverse");
+        arrowBotLeft.setAttribute("points", "306,504 318,498 318,510");
+        arrowBotLeft.setAttribute("fill", "#19b5fe");
+        lblBotLeft.textContent = "Diphasique BP";
+        lblBotLeft.setAttribute("fill", "#7dd3fc");
+
+        // - Branche gauche : Évaporateur -> V4V (Vapeur BP, vers la droite)
+        pipeV4VLeft.setAttribute("stroke", "#19b5fe");
+        pipeV4VLeft.classList.add("reverse");
+        arrowV4VLeft.setAttribute("points", "248,162 236,156 236,168");
+        arrowV4VLeft.setAttribute("fill", "#19b5fe");
+        lblTopLeft.textContent = "Vapeur BP";
+        lblTopLeft.setAttribute("fill", "#7dd3fc");
+      }
+
+      // Animation des flux (le refoulement et l'aspiration compresseur ne s'inversent JAMAIS)
+      document.querySelectorAll(".pipe-flow").forEach(p => {
+        p.classList.toggle("paused", !isRunning);
+        if (isRunning) {
+          p.style.animationDuration = `${(1.1 / speedFactor).toFixed(2)}s`;
+        }
+      });
+
+      // Voyant du compresseur
+      document.getElementById("compLed").setAttribute("fill", isRunning ? "#22c55e" : "#ef4444");
+
+      // Télémétrie
+      document.getElementById("mIndoor").textContent = isHeat ? "Condenseur (Chaud)" : "Évaporateur (Froid)";
+      document.getElementById("mOutdoor").textContent = isHeat ? "Évaporateur (Froid)" : "Condenseur (Chaud)";
+
+      // Calcul pédagogique du COP estimé
+      let cop = 3.6;
+      if (!isRunning) {
+        cop = 0;
+      } else if (isHeat) {
+        cop = 3.7 + (state.ext - 7) * 0.085;
+        if (state.det < 25 || state.det > 88) cop -= 0.7;
+      } else {
+        cop = 3.8 - (state.ext - 28) * 0.075;
+        if (state.det < 25 || state.det > 88) cop -= 0.7;
+      }
+      cop = Math.max(1.2, Math.min(5.5, cop));
+
+      document.getElementById("mCop").textContent = isRunning
+        ? `${state.det}% · COP ~ ${cop.toFixed(1)}`
+        : `${state.det}% · Arrêt`;
+
+      updateSegmentedButtons();
+    }
+
+    // Chargement d'un cas pratique
+    function loadCase(idx) {
+      state.currentCase = idx;
+      state.selectedChoice = null;
+      const c = CASES[idx];
+
+      state.mode = c.preset.mode;
+      state.comp = c.preset.comp;
+      state.det = c.preset.det;
+      state.ext = c.preset.ext;
+
+      detSlider.value = state.det;
+      extSlider.value = state.ext;
+
+      document.getElementById("caseCounter").textContent = `${idx + 1} / 10`;
+      document.getElementById("scTitle").textContent = c.title;
+      document.getElementById("scDesc").textContent = c.desc;
+      document.getElementById("scQuestion").textContent = c.question;
+
+      const choicesEl = document.getElementById("scChoices");
+      choicesEl.innerHTML = "";
+      c.choices.forEach((choiceText, cIdx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-btn text-left bg-[#142034] border border-white/10 hover:border-amber-400 text-slate-200 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm leading-snug transition cursor-pointer";
+        btn.textContent = choiceText;
+        btn.onclick = () => {
+          state.selectedChoice = cIdx;
+          document.querySelectorAll(".choice-btn").forEach((el, i) => {
+            if (i === cIdx) {
+              el.classList.add("border-amber-400", "bg-amber-500/15", "text-white");
+            } else {
+              el.classList.remove("border-amber-400", "bg-amber-500/15", "text-white");
+            }
+          });
+        };
+        choicesEl.appendChild(btn);
+      });
+
+      feedbackBox.className = "hidden mt-3.5 p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed";
+      feedbackBox.textContent = "";
+
+      renderCasesBar();
+      updateVisuals();
+    }
+
+    // Écouteurs des contrôles manuels
+    document.querySelectorAll("[data-mode]").forEach(btn => {
+      btn.onclick = () => {
+        state.mode = btn.dataset.mode;
+        updateVisuals();
+      };
+    });
+
+    document.querySelectorAll("[data-comp]").forEach(btn => {
+      btn.onclick = () => {
+        state.comp = btn.dataset.comp;
+        updateVisuals();
+      };
+    });
+
+    detSlider.oninput = (e) => {
+      state.det = Number(e.target.value);
+      updateVisuals();
+    };
+
+    extSlider.oninput = (e) => {
+      state.ext = Number(e.target.value);
+      updateVisuals();
+    };
+
+    document.getElementById("resetSimBtn").onclick = () => {
+      loadCase(state.currentCase);
+    };
+
+    // Validation de la réponse au QCM
+    document.getElementById("checkBtn").onclick = () => {
+      if (state.selectedChoice === null) {
+        feedbackBox.className = "block mt-3.5 p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed bg-rose-500/15 border border-rose-500/40 text-rose-200";
+        feedbackBox.textContent = "Sélectionnez d'abord une proposition avant de valider.";
+        return;
+      }
+
+      const c = CASES[state.currentCase];
+      const isCorrect = state.selectedChoice === c.correct;
+
+      if (state.answered[state.currentCase] === null) {
+        if (isCorrect) state.score += 1;
+        state.answered[state.currentCase] = isCorrect ? "ok" : "bad";
+      } else if (state.answered[state.currentCase] === "bad" && isCorrect) {
+        state.score += 1;
+        state.answered[state.currentCase] = "ok";
+      }
+
+      document.getElementById("scoreVal").textContent = state.score;
+      feedbackBox.className = `block mt-3.5 p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed border ${
+        isCorrect
+          ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-200"
+          : "bg-rose-500/15 border-rose-500/40 text-rose-200"
+      }`;
+      feedbackBox.innerHTML = `<strong>${isCorrect ? "Bonne réponse !" : "À revoir."}</strong> ${c.explanation}`;
+      renderCasesBar();
+    };
+
+    // Passage au cas suivant
+    document.getElementById("nextBtn").onclick = () => {
+      const nextIdx = (state.currentCase + 1) % CASES.length;
+      loadCase(nextIdx);
+    };
+
+    // Initialisation au chargement
+    loadCase(0);
+  </script>
+</body>
+</html>
