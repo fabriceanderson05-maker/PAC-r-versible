@@ -838,12 +838,22 @@
       const pageHeight = doc.internal.pageSize.getHeight();
       const margin = 14;
       const contentWidth = pageWidth - margin * 2;
-      let y = 16;
+      let y = 14;
+
+      // Nettoyage des caractères spéciaux non supportés nativement par la police Helvetica de jsPDF
+      const cleanPdfText = (str) => {
+        return String(str)
+          .replace(/«\s*/g, '"')
+          .replace(/\s*»/g, '"')
+          .replace(/[’‘]/g, "'")
+          .replace(/[–—]/g, "-")
+          .replace(/→/g, "->");
+      };
 
       const checkPageBreak = (neededHeight) => {
         if (y + neededHeight > pageHeight - 14) {
           doc.addPage();
-          y = 16;
+          y = 14;
         }
       };
 
@@ -856,29 +866,40 @@
       });
       const timeStr = now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
-      // Bandeau d'en-tête PDF
-      doc.setFillColor(14, 22, 36);
-      doc.roundedRect(margin, y, contentWidth, 26, 3, 3, "F");
+      // Bandeau d'en-tête PDF redimensionné pour éviter tout chevauchement avec le badge score
+      const headerHeight = 29;
+      const badgeWidth = 42;
+      const badgeHeight = 16;
+      const badgeX = pageWidth - margin - badgeWidth - 5;
+      const badgeY = y + (headerHeight - badgeHeight) / 2;
+      const maxHeaderTextWidth = badgeX - (margin + 5) - 6;
 
+      doc.setFillColor(14, 22, 36);
+      doc.roundedRect(margin, y, contentWidth, headerHeight, 3, 3, "F");
+
+      // Titre principal borné avant le badge bleu
       doc.setTextColor(255, 255, 255);
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(14);
-      doc.text("FICHE RÉSULTAT — SIMULATEUR PAC AIR-AIR RÉVERSIBLE", margin + 5, y + 9);
+      doc.setFontSize(12.5);
+      const headerTitleLines = doc.splitTextToSize("SIMULATEUR PAC AIR-AIR RÉVERSIBLE", maxHeaderTextWidth);
+      doc.text(headerTitleLines, margin + 5, y + 10.5);
 
+      // Sous-titre et horodatage
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(9);
+      doc.setFontSize(8.8);
       doc.setTextColor(180, 198, 225);
-      doc.text(`Généré le ${dateStr} à ${timeStr}`, margin + 5, y + 16);
+      const subHeaderY = y + 10.5 + headerTitleLines.length * 5.2 + 1.5;
+      doc.text(cleanPdfText(`FICHE RÉSULTAT — Généré le ${dateStr} à ${timeStr}`), margin + 5, subHeaderY);
 
-      // Badge score global dans l'en-tête
+      // Badge score global aligné à droite sans toucher le texte
       doc.setFillColor(37, 99, 235);
-      doc.roundedRect(pageWidth - margin - 46, y + 5, 41, 16, 2.5, 2.5, "F");
+      doc.roundedRect(badgeX, badgeY, badgeWidth, badgeHeight, 2.5, 2.5, "F");
       doc.setTextColor(255, 255, 255);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
-      doc.text(`Score : ${state.score} / 10`, pageWidth - margin - 25.5, y + 15, { align: "center" });
+      doc.text(`Score : ${state.score} / 10`, badgeX + badgeWidth / 2, badgeY + 10.2, { align: "center" });
 
-      y += 33;
+      y += headerHeight + 8;
 
       // Section 1 : Paramètres actuels de la PAC
       doc.setTextColor(15, 23, 42);
@@ -904,22 +925,22 @@
       doc.setFont("helvetica", "bold");
       doc.text("Mode / Vanne 4 voies :", margin + 4, y + 6.5);
       doc.setFont("helvetica", "normal");
-      doc.text(modeLabel, margin + 44, y + 6.5);
+      doc.text(cleanPdfText(modeLabel), margin + 44, y + 6.5);
 
       doc.setFont("helvetica", "bold");
       doc.text("Échangeur Intérieur :", margin + 96, y + 6.5);
       doc.setFont("helvetica", "normal");
-      doc.text(indoorLabel, margin + 134, y + 6.5);
+      doc.text(cleanPdfText(indoorLabel), margin + 134, y + 6.5);
 
       doc.setFont("helvetica", "bold");
       doc.text("Compresseur :", margin + 4, y + 13.5);
       doc.setFont("helvetica", "normal");
-      doc.text(compLabel, margin + 30, y + 13.5);
+      doc.text(cleanPdfText(compLabel), margin + 30, y + 13.5);
 
       doc.setFont("helvetica", "bold");
       doc.text("Échangeur Extérieur :", margin + 96, y + 13.5);
       doc.setFont("helvetica", "normal");
-      doc.text(outdoorLabel, margin + 135, y + 13.5);
+      doc.text(cleanPdfText(outdoorLabel), margin + 135, y + 13.5);
 
       doc.setFont("helvetica", "bold");
       doc.text("Ouverture Détendeur :", margin + 4, y + 20.5);
@@ -929,7 +950,7 @@
       doc.setFont("helvetica", "bold");
       doc.text("Temp. Ext. / COP :", margin + 96, y + 20.5);
       doc.setFont("helvetica", "normal");
-      doc.text(`${extLabel}  |  ${copLabel}`, margin + 129, y + 20.5);
+      doc.text(cleanPdfText(`${extLabel}  |  ${copLabel}`), margin + 129, y + 20.5);
 
       y += 33;
 
@@ -948,7 +969,7 @@
       // Titre du cas
       doc.setFontSize(10.5);
       doc.setTextColor(30, 58, 138);
-      const titleLines = doc.splitTextToSize(curCase.title, contentWidth - 8);
+      const titleLines = doc.splitTextToSize(cleanPdfText(curCase.title), contentWidth - 8);
       doc.text(titleLines, margin + 4, y);
       y += titleLines.length * 5 + 1;
 
@@ -958,7 +979,7 @@
       doc.setTextColor(51, 65, 85);
       doc.text("Contexte :", margin + 4, y);
       doc.setFont("helvetica", "normal");
-      const descLines = doc.splitTextToSize(curCase.desc, contentWidth - 24);
+      const descLines = doc.splitTextToSize(cleanPdfText(curCase.desc), contentWidth - 24);
       doc.text(descLines, margin + 22, y);
       y += descLines.length * 4.5 + 2;
 
@@ -967,7 +988,7 @@
       doc.setTextColor(15, 23, 42);
       doc.text("Question :", margin + 4, y);
       doc.setFont("helvetica", "normal");
-      const qLines = doc.splitTextToSize(curCase.question, contentWidth - 24);
+      const qLines = doc.splitTextToSize(cleanPdfText(curCase.question), contentWidth - 24);
       doc.text(qLines, margin + 22, y);
       y += qLines.length * 4.5 + 3;
 
@@ -979,7 +1000,7 @@
       doc.setTextColor(51, 65, 85);
       doc.text("Réponse sélectionnée :", margin + 4, y);
       doc.setFont("helvetica", "normal");
-      const ansLines = doc.splitTextToSize(userAnswerText, contentWidth - 44);
+      const ansLines = doc.splitTextToSize(cleanPdfText(userAnswerText), contentWidth - 44);
       doc.text(ansLines, margin + 42, y);
       y += ansLines.length * 4.5 + 2;
 
@@ -1006,11 +1027,11 @@
       doc.setTextColor(51, 65, 85);
       doc.text("Réponse attendue :", margin + 4, y);
       doc.setFont("helvetica", "normal");
-      const goodLines = doc.splitTextToSize(curCase.choices[curCase.correct], contentWidth - 39);
+      const goodLines = doc.splitTextToSize(cleanPdfText(curCase.choices[curCase.correct]), contentWidth - 39);
       doc.text(goodLines, margin + 37, y);
       y += goodLines.length * 4.5 + 2.5;
 
-      const expLines = doc.splitTextToSize(`Explication technique : ${curCase.explanation}`, contentWidth - 8);
+      const expLines = doc.splitTextToSize(cleanPdfText(`Explication technique : ${curCase.explanation}`), contentWidth - 8);
       const expBoxHeight = expLines.length * 4.5 + 6;
       checkPageBreak(expBoxHeight + 4);
       doc.setFillColor(239, 246, 255);
@@ -1060,7 +1081,7 @@
         doc.setTextColor(30, 41, 59);
         doc.text(`${index + 1}`, margin + 3, y + 4.6);
 
-        const shortTitle = item.title.replace(/^Cas\s+\d+\s*:\s*/i, "");
+        const shortTitle = cleanPdfText(item.title.replace(/^Cas\s+\d+\s*:\s*/i, ""));
         const trimmedTitle = shortTitle.length > 74 ? `${shortTitle.slice(0, 71)}...` : shortTitle;
         doc.text(trimmedTitle, margin + 13, y + 4.6);
 
