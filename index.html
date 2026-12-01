@@ -238,6 +238,74 @@
             <div id="mCop" class="text-sm sm:text-base font-bold text-sky-400 mt-0.5">55% · COP ~ 3.6</div>
           </div>
         </div>
+
+        <!-- Manifold R32 à deux barres verticales graduées en bars relatifs (0 à 40 bar) -->
+        <div class="bg-[#080d16] border border-white/10 rounded-xl p-3.5 mt-3">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Manifold Numérique R32 — Pressions BP / HP</span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-white/5 text-slate-400">Échelle : 0 à 40 bar relatifs</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+            <!-- Colonnes BP & HP graduées -->
+            <div class="sm:col-span-6 flex items-stretch justify-around gap-3 bg-[#05080f] border border-white/5 rounded-xl p-3">
+              <!-- Échelle graduée tous les 10 bars -->
+              <div class="flex flex-col justify-between text-[10px] font-semibold text-slate-400 py-5 select-none text-right pr-1">
+                <span>40 bar</span>
+                <span>30 bar</span>
+                <span>20 bar</span>
+                <span>10 bar</span>
+                <span>0 bar</span>
+              </div>
+
+              <!-- Jauge Basse Pression (BP) -->
+              <div class="flex flex-col items-center flex-1">
+                <span class="text-[11px] font-extrabold text-[#19b5fe] mb-1">BP (Aspiration)</span>
+                <div class="relative w-10 sm:w-12 h-32 bg-[#0d1524] border border-white/15 rounded-lg overflow-hidden flex items-end p-0.5">
+                  <div class="absolute inset-x-0 bottom-[25%] border-t border-white/15 pointer-events-none"></div>
+                  <div class="absolute inset-x-0 bottom-[50%] border-t border-white/15 pointer-events-none"></div>
+                  <div class="absolute inset-x-0 bottom-[75%] border-t border-white/15 pointer-events-none"></div>
+                  <div id="barBP" class="w-full rounded-md transition-all duration-300" style="height: 17%; background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);"></div>
+                </div>
+                <div class="text-center mt-1.5 leading-tight">
+                  <div id="valBP" class="text-xs sm:text-sm font-extrabold text-white">6.8 bar</div>
+                  <div id="satBP" class="text-[11px] font-semibold text-[#19b5fe]">T° évap : -1.0 °C</div>
+                </div>
+              </div>
+
+              <!-- Jauge Haute Pression (HP) -->
+              <div class="flex flex-col items-center flex-1">
+                <span class="text-[11px] font-extrabold text-[#ff5a36] mb-1">HP (Refoulement)</span>
+                <div class="relative w-10 sm:w-12 h-32 bg-[#0d1524] border border-white/15 rounded-lg overflow-hidden flex items-end p-0.5">
+                  <div class="absolute inset-x-0 bottom-[25%] border-t border-white/15 pointer-events-none"></div>
+                  <div class="absolute inset-x-0 bottom-[50%] border-t border-white/15 pointer-events-none"></div>
+                  <div class="absolute inset-x-0 bottom-[75%] border-t border-white/15 pointer-events-none"></div>
+                  <div id="barHP" class="w-full rounded-md transition-all duration-300" style="height: 67%; background: linear-gradient(180deg, #ff5a36 0%, #ea580c 100%);"></div>
+                </div>
+                <div class="text-center mt-1.5 leading-tight">
+                  <div id="valHP" class="text-xs sm:text-sm font-extrabold text-white">26.8 bar</div>
+                  <div id="satHP" class="text-[11px] font-semibold text-[#ff5a36]">T° cond : +45.0 °C</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Synthèse rapide des écarts de pression et saturation -->
+            <div class="sm:col-span-6 grid gap-2 text-xs">
+              <div class="bg-[#05080f] border border-white/5 rounded-lg p-2.5 flex justify-between items-center">
+                <span class="text-slate-400">Taux de compression (HP/BP abs.)</span>
+                <strong id="mCompRatio" class="text-white font-bold">3.56</strong>
+              </div>
+              <div class="bg-[#05080f] border border-white/5 rounded-lg p-2.5 flex justify-between items-center">
+                <span class="text-slate-400">Écart thermique (T°cond − T°évap)</span>
+                <strong id="mDeltaSat" class="text-amber-400 font-bold">46.0 K</strong>
+              </div>
+              <div class="bg-[#05080f] border border-white/5 rounded-lg p-2.5 flex justify-between items-center">
+                <span class="text-slate-400">Régime Air Intérieur (Reprise → Soufflage)</span>
+                <strong id="mAirDelta" class="text-sky-400 font-bold">21.0 °C → 36.5 °C</strong>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- Colonne Droite : Réglages PAC + Cas Pratique -->
@@ -335,6 +403,149 @@
         </div>
       </section>
     </main>
+
+    <!-- ======================================================================= -->
+    <!-- MODULE DE SUPERVISION GTB TEMPS RÉEL (KPI + ACQUISITION + 2 COURBES)    -->
+    <!-- ======================================================================= -->
+    <section aria-label="Supervision GTB temps réel" class="grid gap-3.5">
+      <!-- 1. Bandeau de 5 indicateurs GTB temps réel -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <!-- KPI 1 : Puissance Frigo / Calorifique -->
+        <div class="bg-[#0e1624] border border-white/10 rounded-2xl p-4 shadow-lg flex flex-col justify-between">
+          <div class="text-xs font-medium text-slate-400">Puissance Frigo / Calorifique</div>
+          <div class="flex items-center justify-between gap-2 my-2">
+            <span id="kpiThermalVal" class="text-2xl font-extrabold text-[#19b5fe] tracking-tight">14.2 kW</span>
+            <span id="kpiThermalBadge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-amber-300">CHAUD</span>
+          </div>
+          <div class="text-[11px] text-slate-400">Puissance totale sur l'air traité (sensible + latent)</div>
+        </div>
+
+        <!-- KPI 2 : Puissance Électrique Absorbée -->
+        <div class="bg-[#0e1624] border border-white/10 rounded-2xl p-4 shadow-lg flex flex-col justify-between">
+          <div class="text-xs font-medium text-slate-400">Puissance Électrique Absorbée</div>
+          <div class="flex items-baseline justify-between gap-2 my-2">
+            <span id="kpiElecVal" class="text-2xl font-extrabold text-amber-400 tracking-tight">3.8 kWe</span>
+            <span class="text-[11px] font-medium text-slate-400">Comp + Ventil</span>
+          </div>
+          <div class="text-[11px] text-slate-400">Compresseur + Ventilateurs Ext. + Soufflage</div>
+        </div>
+
+        <!-- KPI 3 : EER / COP Instantané -->
+        <div class="bg-[#0e1624] border border-white/10 rounded-2xl p-4 shadow-lg flex flex-col justify-between">
+          <div class="text-xs font-medium text-slate-400">EER / COP Instantané</div>
+          <div class="flex items-baseline justify-between gap-2 my-2">
+            <span id="kpiCopVal" class="text-2xl font-extrabold text-emerald-400 tracking-tight">3.75</span>
+            <span id="kpiCopAvg" class="text-[11px] font-semibold text-emerald-400/90">Moy: 3.75</span>
+          </div>
+          <div class="text-[11px] text-slate-400">Rendement thermodynamique Air-Air</div>
+        </div>
+
+        <!-- KPI 4 : Consommation Cumulée Session -->
+        <div class="bg-[#0e1624] border border-white/10 rounded-2xl p-4 shadow-lg flex flex-col justify-between">
+          <div class="text-xs font-medium text-slate-400">Consommation Cumulée Session</div>
+          <div class="flex items-baseline justify-between gap-2 my-2">
+            <span id="kpiEnergyVal" class="text-2xl font-extrabold text-slate-100 tracking-tight">0.00 kWh</span>
+            <span class="text-[11px] font-medium text-slate-400">Compteur</span>
+          </div>
+          <div class="text-[11px] text-slate-400">Énergie électrique absorbée mesurée</div>
+        </div>
+
+        <!-- KPI 5 : Coût d'Exploitation Estimé -->
+        <div class="bg-[#0e1624] border border-white/10 rounded-2xl p-4 shadow-lg flex flex-col justify-between">
+          <div class="text-xs font-medium text-slate-400">Coût d'Exploitation Estimé</div>
+          <div class="flex items-baseline justify-between gap-2 my-2">
+            <span id="kpiCostHourVal" class="text-2xl font-extrabold text-sky-400 tracking-tight">0.68 €/h</span>
+            <span id="kpiCostDayVal" class="text-[11px] font-medium text-slate-400">~16 €/j</span>
+          </div>
+          <div class="text-[11px] text-slate-400">Base tarifaire : 0.180 €/kWh</div>
+        </div>
+      </div>
+
+      <!-- 2. Barre de contrôle d'acquisition temps réel -->
+      <div class="bg-[#0e1624] border border-white/10 rounded-2xl px-4 py-3 shadow-lg flex flex-wrap justify-between items-center gap-3">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-slate-300">
+          <span id="acqDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+          <span id="acqStatusText">Acquisition temps réel des courbes GTB (pas de scrutation 1.5s)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="toggleAcqBtn" type="button" class="bg-[#142034] hover:bg-[#1c2c47] text-slate-200 border border-white/15 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5">
+            <span id="toggleAcqIcon">❚❚</span>
+            <span id="toggleAcqLabel">Pause Acquisition</span>
+          </button>
+          <button id="resetChartsBtn" type="button" class="bg-[#142034] hover:bg-[#1c2c47] text-slate-200 border border-white/15 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5">
+            <span>↺</span>
+            <span>Réinitialiser Courbes</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. Deux graphiques temporels style GTB côte à côte -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Graphique 1 (Gauche) : Puissance Thermique / Frigorifique, Électrique & EER/COP -->
+        <div class="bg-[#0e1624] border border-white/10 rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col">
+          <div class="mb-3">
+            <h3 class="text-sm sm:text-base font-bold text-white">Puissance Thermique / Frigorifique, Électrique &amp; EER/COP</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Suivi simultané de la puissance sur l'air (kW), de la puissance absorbée (kWe) et du rendement.</p>
+          </div>
+
+          <!-- Légendes encadrées façon GTB -->
+          <div class="flex flex-wrap items-center justify-center gap-3 text-[11px] font-semibold text-slate-300 mb-2.5">
+            <span class="flex items-center gap-1.5">
+              <span class="w-6 h-2.5 rounded-sm border-2 border-[#06b6d4] bg-[#06b6d4]/20 inline-block"></span>
+              <span>Puissance Thermique/Frigo (kW)</span>
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-6 h-2.5 rounded-sm border-2 border-[#f59e0b] bg-[#f59e0b]/20 inline-block"></span>
+              <span>Puissance Électrique (kWe)</span>
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-6 h-2.5 rounded-sm border-2 border-dashed border-[#10b981] bg-[#10b981]/20 inline-block"></span>
+              <span>EER / COP</span>
+            </span>
+          </div>
+
+          <div class="relative w-full h-64 bg-[#090f1a] border border-white/5 rounded-xl p-2">
+            <canvas id="powerChartCanvas" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
+        <!-- Graphique 2 (Droite) : Profil des Températures Air & Fluide Frigorigène -->
+        <div class="bg-[#0e1624] border border-white/10 rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col">
+          <div class="mb-3">
+            <h3 class="text-sm sm:text-base font-bold text-white">Profil des Températures Air &amp; Fluide Frigorigène</h3>
+            <p class="text-xs text-slate-400 mt-0.5">T° Extérieure, Air Soufflé, Air Reprise, T° Condensation et T° Évaporation (°C).</p>
+          </div>
+
+          <!-- Légendes des 5 courbes avec valeurs instantanées -->
+          <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11px] font-semibold text-slate-300 mb-2.5">
+            <span class="flex items-center gap-1.5">
+              <span class="w-5 h-2.5 rounded-sm border-2 border-dashed border-[#cbd5e1] inline-block"></span>
+              <span>T° Extérieure : <strong id="gtbValExt" class="text-white">+7.0°C</strong></span>
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-5 h-2.5 rounded-sm border-2 border-[#06b6d4] bg-[#06b6d4]/20 inline-block"></span>
+              <span>T° Air Soufflé : <strong id="gtbValSupply" class="text-[#22d3ee]">+36.5°C</strong></span>
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-5 h-2.5 rounded-sm border-2 border-[#3b82f6] bg-[#3b82f6]/20 inline-block"></span>
+              <span>T° Air Reprise : <strong id="gtbValReturn" class="text-[#60a5fa]">+21.0°C</strong></span>
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-5 h-2.5 rounded-sm border-2 border-[#ef4444] bg-[#ef4444]/20 inline-block"></span>
+              <span>T° Condensation : <strong id="gtbValCond" class="text-[#f87171]">+46.0°C</strong></span>
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-5 h-2.5 rounded-sm border-2 border-[#a855f7] bg-[#a855f7]/20 inline-block"></span>
+              <span>T° Évaporation : <strong id="gtbValEvap" class="text-[#c084fc]">-1.5°C</strong></span>
+            </span>
+          </div>
+
+          <div class="relative w-full h-64 bg-[#090f1a] border border-white/5 rounded-xl p-2">
+            <canvas id="tempChartCanvas" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -482,13 +693,483 @@
       selectedChoice: null,
       score: 0,
       answered: Array(10).fill(null),
-      userChoices: Array(10).fill(null)
+      userChoices: Array(10).fill(null),
+      // Mesures thermodynamiques & GTB instantanées R32
+      thermo: {
+        bp: 6.8,
+        hp: 26.8,
+        tEvap: -1.5,
+        tCond: 46.0,
+        tReturn: 21.0,
+        tSupply: 36.5,
+        pThermal: 14.2,
+        pElec: 3.79,
+        cop: 3.75
+      },
+      gtb: {
+        paused: false,
+        energyKwh: 0,
+        copSum: 0,
+        copSamples: 0,
+        history: [] // Historique glissant de 24 points horodatés HH:MM:SS
+      }
     };
 
     const casesBar = document.getElementById("casesBar");
     const detSlider = document.getElementById("detSlider");
     const extSlider = document.getElementById("extSlider");
     const feedbackBox = document.getElementById("feedbackBox");
+
+    // Formatage horaire HH:MM:SS pour l'axe temporel GTB
+    function formatTimeHMS(dateObj) {
+      return dateObj.toTimeString().slice(0, 8);
+    }
+
+    // Conversion physique approchée Saturation R32 : Température (°C) -> Pression relative (bar)
+    function r32TempToBar(tempC) {
+      // Relation d'Antoine calibrée pour le R32 entre -30°C (~1.7 bar) et +65°C (~43.0 bar)
+      const pAbs = Math.exp(10.38 - 2215 / (tempC + 243.5));
+      const pRel = pAbs - 1.013;
+      return Math.max(0.5, Math.min(40, pRel));
+    }
+
+    // Calcul du modèle thermodynamique et énergétique complet R32 (pressions, températures air/fluide, puissances, COP)
+    function computeR32State() {
+      const isHeat = state.mode === "heat";
+      const isRunning = state.comp !== "off";
+      const isLow = state.comp === "low";
+      const detNorm = (state.det - 55) / 45; // -1 (10%) à +1 (100%)
+      const detPenalty = Math.abs(detNorm) > 0.45 ? (Math.abs(detNorm) - 0.45) * 0.35 : 0;
+
+      let tEvap, tCond, bp, hp, tReturn, tSupply, pThermal, pElec, cop;
+
+      if (!isRunning) {
+        // Compresseur à l'arrêt : équilibrage vers T_ext, air intérieur à température ambiante
+        tEvap = state.ext;
+        tCond = state.ext;
+        const pEq = Math.max(8.0, Math.min(16.0, r32TempToBar(state.ext)));
+        bp = pEq;
+        hp = pEq;
+        tReturn = isHeat ? 20.5 : 24.5;
+        tSupply = tReturn;
+        pThermal = 0;
+        pElec = 0.08; // Veille électronique / régulation
+        cop = 0;
+      } else if (isHeat) {
+        // MODE CHAUD (Hiver)
+        tReturn = 21.0;
+        const baseDeltaEvap = isLow ? 6.5 : 8.5;
+        const detEvapShift = detNorm < 0 ? detNorm * 9.5 : detNorm * 4.2;
+        tEvap = Math.max(-24, Math.min(20, state.ext - baseDeltaEvap + detEvapShift));
+
+        const baseCond = isLow ? 42.5 : 46.0;
+        const extCondEffect = (state.ext - 7) * 0.14;
+        const detCondShift = detNorm * 3.2;
+        tCond = Math.max(32, Math.min(62, baseCond + extCondEffect + detCondShift));
+
+        bp = r32TempToBar(tEvap);
+        hp = r32TempToBar(tCond);
+
+        cop = 3.75 + (state.ext - 7) * 0.085;
+        if (isLow) cop += 0.25;
+        if (state.det < 25 || state.det > 88) cop -= 0.75;
+        cop = Math.max(1.2, Math.min(5.5, cop));
+
+        // Puissance calorifique nominale ~15.5 kW à +7°C (baisse par grand froid ou sous-alimentation détendeur)
+        const loadFactor = isLow ? 0.62 : 1.0;
+        const coldDrop = Math.max(0.55, 1 + (state.ext - 7) * 0.016);
+        pThermal = Math.max(3.5, 15.6 * loadFactor * coldDrop * (1 - detPenalty));
+        pElec = pThermal / cop;
+
+        // Température d'air soufflé intérieur en mode chaud (reprise 21°C -> soufflage 32 à 41°C)
+        const deltaAir = (isLow ? 10.5 : 15.5) * coldDrop * (1 - detPenalty * 0.7);
+        tSupply = Math.min(tCond - 3.5, tReturn + deltaAir);
+      } else {
+        // MODE FROID (Été)
+        tReturn = 24.5;
+        const baseEvap = isLow ? 7.2 : 5.2;
+        const detEvapShift = detNorm < 0 ? detNorm * 8.5 : detNorm * 4.5;
+        tEvap = Math.max(-18, Math.min(18, baseEvap + detEvapShift));
+
+        const baseDeltaCond = isLow ? 10.5 : 13.0;
+        const detCondShift = detNorm * 3.0;
+        tCond = Math.max(24, Math.min(64, state.ext + baseDeltaCond + detCondShift));
+
+        bp = r32TempToBar(tEvap);
+        hp = r32TempToBar(tCond);
+
+        cop = 3.85 - (state.ext - 28) * 0.075;
+        if (isLow) cop += 0.25;
+        if (state.det < 25 || state.det > 88) cop -= 0.75;
+        cop = Math.max(1.2, Math.min(5.5, cop));
+
+        // Puissance frigorifique nominale ~21.3 kW (inspirée de la maquette GTB)
+        const loadFactor = isLow ? 0.62 : 1.0;
+        const hotDrop = Math.max(0.65, 1 - (state.ext - 30) * 0.012);
+        pThermal = Math.max(4.0, 21.3 * loadFactor * hotDrop * (1 - detPenalty));
+        pElec = pThermal / cop;
+
+        // Température d'air soufflé intérieur en mode froid (reprise 24.5°C -> soufflage 12 à 16°C)
+        const deltaAir = (isLow ? 7.2 : 10.3) * hotDrop * (1 - detPenalty * 0.7);
+        tSupply = Math.max(tEvap + 4.0, tReturn - deltaAir);
+      }
+
+      state.thermo = {
+        bp: Number(bp.toFixed(1)),
+        hp: Number(hp.toFixed(1)),
+        tEvap: Number(tEvap.toFixed(1)),
+        tCond: Number(tCond.toFixed(1)),
+        tReturn: Number(tReturn.toFixed(1)),
+        tSupply: Number(tSupply.toFixed(1)),
+        pThermal: Number(pThermal.toFixed(1)),
+        pElec: Number(pElec.toFixed(2)),
+        cop: Number(cop.toFixed(2))
+      };
+    }
+
+    // Dessin d'un canvas haute résolution (HiDPI) pour des courbes GTB nettes
+    function prepareHiDPICanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const width = Math.max(280, Math.floor(rect.width));
+      const height = Math.max(180, Math.floor(rect.height));
+      if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      return { ctx, width, height };
+    }
+
+    // Rendu du Graphique GTB 1 : Puissance Thermique/Frigo (kW), Électrique (kWe) & EER/COP
+    function drawPowerGtbChart() {
+      const canvas = document.getElementById("powerChartCanvas");
+      if (!canvas) return;
+      const { ctx, width, height } = prepareHiDPICanvas(canvas);
+
+      const padLeft = 36;
+      const padRight = 34;
+      const padTop = 12;
+      const padBottom = 26;
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+
+      // Échelle gauche : 0 à 24 kW (pas de 4 kW) ; Échelle droite : 0 à 6 COP (pas de 1)
+      const maxKw = 24;
+      const maxCop = 6;
+      const steps = 6;
+
+      ctx.font = "600 10px Inter, system-ui, sans-serif";
+      ctx.textBaseline = "middle";
+
+      // Grille horizontale et axes Y gauche (kW) & droite (COP)
+      for (let i = 0; i <= steps; i++) {
+        const y = padTop + (i / steps) * plotH;
+        const kwVal = Math.round(maxKw - (i / steps) * maxKw);
+        const copVal = Math.round(maxCop - (i / steps) * maxCop);
+
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.07)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(padLeft + plotW, y);
+        ctx.stroke();
+
+        // Axe Y gauche (kW)
+        ctx.fillStyle = "#94a3b8";
+        ctx.textAlign = "right";
+        ctx.fillText(String(kwVal), padLeft - 6, y);
+
+        // Axe Y droite (COP)
+        ctx.fillStyle = "#10b981";
+        ctx.textAlign = "left";
+        ctx.fillText(String(copVal), padLeft + plotW + 6, y);
+      }
+
+      const hist = state.gtb.history;
+      if (hist.length < 2) return;
+
+      // Quadrillage vertical et horodatage HH:MM:SS en bas
+      const labelStep = Math.max(1, Math.floor((hist.length - 1) / 5));
+      hist.forEach((pt, idx) => {
+        const x = padLeft + (idx / (hist.length - 1)) * plotW;
+        if (idx % labelStep === 0 || idx === hist.length - 1) {
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, padTop);
+          ctx.lineTo(x, padTop + plotH);
+          ctx.stroke();
+
+          ctx.fillStyle = "#94a3b8";
+          ctx.textAlign = idx === 0 ? "left" : idx === hist.length - 1 ? "right" : "center";
+          ctx.textBaseline = "top";
+          ctx.fillText(pt.time, x, padTop + plotH + 8);
+        }
+      });
+
+      const mapYKw = (val) => padTop + plotH - (Math.max(0, Math.min(maxKw, val)) / maxKw) * plotH;
+      const mapYCop = (val) => padTop + plotH - (Math.max(0, Math.min(maxCop, val)) / maxCop) * plotH;
+
+      const drawSeries = (getter, color, dashed = false) => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        if (dashed) ctx.setLineDash([4, 4]);
+
+        ctx.beginPath();
+        hist.forEach((pt, idx) => {
+          const x = padLeft + (idx / (hist.length - 1)) * plotW;
+          const y = getter(pt);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.restore();
+
+        // Marqueurs circulaires discrets sur chaque échantillon
+        hist.forEach((pt, idx) => {
+          const x = padLeft + (idx / (hist.length - 1)) * plotW;
+          const y = getter(pt);
+          ctx.fillStyle = "#090f1a";
+          ctx.beginPath();
+          ctx.arc(x, y, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(x, y, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      };
+
+      drawSeries((pt) => mapYKw(pt.pThermal), "#06b6d4", false);
+      drawSeries((pt) => mapYKw(pt.pElec), "#f59e0b", false);
+      drawSeries((pt) => mapYCop(pt.cop), "#10b981", true);
+    }
+
+    // Rendu du Graphique GTB 2 : Profil des 5 Températures Air & Fluide Frigorigène (échelle régulière par pas de 5 °C)
+    function drawTempGtbChart() {
+      const canvas = document.getElementById("tempChartCanvas");
+      if (!canvas) return;
+      const { ctx, width, height } = prepareHiDPICanvas(canvas);
+
+      const padLeft = 38;
+      const padRight = 14;
+      const padTop = 12;
+      const padBottom = 26;
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+
+      const hist = state.gtb.history;
+      if (hist.length < 2) return;
+
+      // Plage dynamique arrondie au multiple de 5°C (pas régulier de 5°C ou 10°C pour une lecture impeccable)
+      let rawMin = Infinity;
+      let rawMax = -Infinity;
+      hist.forEach(pt => {
+        [pt.tExt, pt.tSupply, pt.tReturn, pt.tCond, pt.tEvap].forEach(v => {
+          if (v < rawMin) rawMin = v;
+          if (v > rawMax) rawMax = v;
+        });
+      });
+
+      const minT = Math.max(-25, Math.floor((rawMin - 5) / 5) * 5);
+      const maxT = Math.min(65, Math.ceil((rawMax + 5) / 5) * 5);
+      const span = Math.max(20, maxT - minT);
+      const stepDeg = span <= 50 ? 5 : 10;
+
+      ctx.font = "600 10px Inter, system-ui, sans-serif";
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "right";
+
+      for (let t = minT; t <= maxT; t += stepDeg) {
+        const ratio = (t - minT) / (maxT - minT);
+        const y = padTop + plotH - ratio * plotH;
+
+        ctx.strokeStyle = t === 0 ? "rgba(148, 163, 184, 0.28)" : "rgba(255, 255, 255, 0.07)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(padLeft + plotW, y);
+        ctx.stroke();
+
+        ctx.fillStyle = t === 0 ? "#e2e8f0" : "#94a3b8";
+        ctx.fillText(`${t}°`, padLeft - 6, y);
+      }
+
+      // Quadrillage vertical et horodatage HH:MM:SS en bas
+      const labelStep = Math.max(1, Math.floor((hist.length - 1) / 5));
+      hist.forEach((pt, idx) => {
+        const x = padLeft + (idx / (hist.length - 1)) * plotW;
+        if (idx % labelStep === 0 || idx === hist.length - 1) {
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, padTop);
+          ctx.lineTo(x, padTop + plotH);
+          ctx.stroke();
+
+          ctx.fillStyle = "#94a3b8";
+          ctx.textAlign = idx === 0 ? "left" : idx === hist.length - 1 ? "right" : "center";
+          ctx.textBaseline = "top";
+          ctx.fillText(pt.time, x, padTop + plotH + 8);
+        }
+      });
+
+      const mapYTemp = (val) => {
+        const clamped = Math.max(minT, Math.min(maxT, val));
+        return padTop + plotH - ((clamped - minT) / (maxT - minT)) * plotH;
+      };
+
+      const drawTempSeries = (key, color, dashed = false) => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        if (dashed) ctx.setLineDash([4, 4]);
+
+        ctx.beginPath();
+        hist.forEach((pt, idx) => {
+          const x = padLeft + (idx / (hist.length - 1)) * plotW;
+          const y = mapYTemp(pt[key]);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.restore();
+
+        hist.forEach((pt, idx) => {
+          const x = padLeft + (idx / (hist.length - 1)) * plotW;
+          const y = mapYTemp(pt[key]);
+          ctx.fillStyle = "#090f1a";
+          ctx.beginPath();
+          ctx.arc(x, y, 2.7, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(x, y, 1.9, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      };
+
+      drawTempSeries("tCond", "#ef4444", false);
+      drawTempSeries("tExt", "#cbd5e1", true);
+      drawTempSeries("tReturn", "#3b82f6", false);
+      drawTempSeries("tSupply", "#06b6d4", false);
+      drawTempSeries("tEvap", "#a855f7", false);
+    }
+
+    // Mise à jour des jauges Manifold BP/HP, des 5 KPI GTB et des deux graphiques temporels
+    function updateGtbAndManifold(options = {}) {
+      const { resetHistory = false, addSample = true, microJitter = false } = options;
+      const isHeat = state.mode === "heat";
+      const isRunning = state.comp !== "off";
+
+      // Sécurisation des valeurs thermodynamiques afin d'éviter tout accès sur undefined
+      const safeThermo = {
+        bp: Number.isFinite(state.thermo?.bp) ? state.thermo.bp : 6.8,
+        hp: Number.isFinite(state.thermo?.hp) ? state.thermo.hp : 26.8,
+        tEvap: Number.isFinite(state.thermo?.tEvap) ? state.thermo.tEvap : -1.5,
+        tCond: Number.isFinite(state.thermo?.tCond) ? state.thermo.tCond : 46.0,
+        tReturn: Number.isFinite(state.thermo?.tReturn) ? state.thermo.tReturn : 21.0,
+        tSupply: Number.isFinite(state.thermo?.tSupply) ? state.thermo.tSupply : 36.5,
+        pThermal: Number.isFinite(state.thermo?.pThermal) ? state.thermo.pThermal : 14.2,
+        pElec: Number.isFinite(state.thermo?.pElec) ? state.thermo.pElec : 3.79,
+        cop: Number.isFinite(state.thermo?.cop) ? state.thermo.cop : 3.75
+      };
+      state.thermo = safeThermo;
+
+      const safeExt = Number.isFinite(state.ext) ? state.ext : 7;
+
+      // Légère oscillation réaliste (±0.15 kW / ±0.15 °C) lors de la scrutation continue à 1.5s
+      const j = microJitter && isRunning ? (Math.random() - 0.5) * 0.3 : 0;
+      const sample = {
+        time: formatTimeHMS(new Date()),
+        tCond: Number((safeThermo.tCond + j).toFixed(1)),
+        tExt: Number(safeExt.toFixed(1)),
+        tEvap: Number((safeThermo.tEvap - j * 0.6).toFixed(1)),
+        tReturn: Number(safeThermo.tReturn.toFixed(1)),
+        tSupply: Number((safeThermo.tSupply + j * 0.8).toFixed(1)),
+        pThermal: Number(Math.max(0, safeThermo.pThermal + j * 0.7).toFixed(1)),
+        pElec: Number(Math.max(0.05, safeThermo.pElec + j * 0.15).toFixed(2)),
+        cop: Number(Math.max(0, safeThermo.cop + j * 0.08).toFixed(2)),
+        bp: safeThermo.bp,
+        hp: safeThermo.hp
+      };
+
+      if (resetHistory || state.gtb.history.length === 0) {
+        const nowMs = Date.now();
+        state.gtb.history = Array.from({ length: 24 }, (_, idx) => {
+          const pastDate = new Date(nowMs - (23 - idx) * 1500);
+          return { ...sample, time: formatTimeHMS(pastDate) };
+        });
+      } else if (addSample) {
+        state.gtb.history.push(sample);
+        if (state.gtb.history.length > 24) state.gtb.history.shift();
+      } else {
+        // Met à jour le point courant lors d'un déplacement rapide de curseur
+        state.gtb.history[state.gtb.history.length - 1] = sample;
+      }
+
+      // 1. Mise à jour du Manifold R32 (barres verticales 0 à 40 bar)
+      const bpPct = Math.max(2, Math.min(100, (state.thermo.bp / 40) * 100));
+      const hpPct = Math.max(2, Math.min(100, (state.thermo.hp / 40) * 100));
+
+      document.getElementById("barBP").style.height = `${bpPct.toFixed(1)}%`;
+      document.getElementById("barHP").style.height = `${hpPct.toFixed(1)}%`;
+
+      document.getElementById("valBP").textContent = `${state.thermo.bp.toFixed(1)} bar`;
+      document.getElementById("satBP").textContent = `T° évap : ${state.thermo.tEvap > 0 ? "+" : ""}${state.thermo.tEvap.toFixed(1)} °C`;
+
+      document.getElementById("valHP").textContent = `${state.thermo.hp.toFixed(1)} bar`;
+      document.getElementById("satHP").textContent = `T° cond : ${state.thermo.tCond > 0 ? "+" : ""}${state.thermo.tCond.toFixed(1)} °C`;
+
+      const compRatio = (state.thermo.hp + 1.013) / (state.thermo.bp + 1.013);
+      const deltaSat = Math.abs(state.thermo.tCond - state.thermo.tEvap);
+      document.getElementById("mCompRatio").textContent = isRunning ? compRatio.toFixed(2) : "1.00 (Équilibré)";
+      document.getElementById("mDeltaSat").textContent = `${deltaSat.toFixed(1)} K`;
+      document.getElementById("mAirDelta").textContent = `${state.thermo.tReturn.toFixed(1)} °C → ${state.thermo.tSupply.toFixed(1)} °C`;
+
+      // 2. Mise à jour des 5 KPI GTB
+      document.getElementById("kpiThermalVal").textContent = `${sample.pThermal.toFixed(1)} kW`;
+      const thermalBadge = document.getElementById("kpiThermalBadge");
+      thermalBadge.textContent = isHeat ? "CHAUD" : "FROID DX";
+      thermalBadge.className = isHeat
+        ? "text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-amber-300"
+        : "text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/40 text-cyan-300";
+
+      document.getElementById("kpiElecVal").textContent = `${sample.pElec.toFixed(2)} kWe`;
+      document.getElementById("kpiCopVal").textContent = isRunning ? sample.cop.toFixed(2) : "0.00";
+
+      const avgCop = state.gtb.copSamples > 0 ? state.gtb.copSum / state.gtb.copSamples : sample.cop;
+      document.getElementById("kpiCopAvg").textContent = `Moy: ${avgCop.toFixed(2)}`;
+
+      document.getElementById("kpiEnergyVal").textContent = `${state.gtb.energyKwh.toFixed(3)} kWh`;
+
+      const costHour = sample.pElec * 0.180;
+      const costDay = costHour * 24;
+      document.getElementById("kpiCostHourVal").textContent = `${costHour.toFixed(2)} €/h`;
+      document.getElementById("kpiCostDayVal").textContent = `~${Math.round(costDay)} €/j`;
+
+      // 3. Légendes instantanées des 5 courbes de température
+      const fmtT = (v) => `${v > 0 ? "+" : ""}${v.toFixed(1)}°C`;
+      document.getElementById("gtbValExt").textContent = fmtT(sample.tExt);
+      document.getElementById("gtbValSupply").textContent = fmtT(sample.tSupply);
+      document.getElementById("gtbValReturn").textContent = fmtT(sample.tReturn);
+      document.getElementById("gtbValCond").textContent = fmtT(sample.tCond);
+      document.getElementById("gtbValEvap").textContent = fmtT(sample.tEvap);
+
+      // 4. Tracé des deux graphiques GTB
+      drawPowerGtbChart();
+      drawTempGtbChart();
+    }
 
     // Génération de la barre de navigation des 10 cas
     function renderCasesBar() {
@@ -680,21 +1361,12 @@
       document.getElementById("mIndoor").textContent = isHeat ? "Condenseur (Chaud)" : "Évaporateur (Froid)";
       document.getElementById("mOutdoor").textContent = isHeat ? "Évaporateur (Froid)" : "Condenseur (Chaud)";
 
-      // Calcul pédagogique du COP estimé
-      let cop = 3.6;
-      if (!isRunning) {
-        cop = 0;
-      } else if (isHeat) {
-        cop = 3.7 + (state.ext - 7) * 0.085;
-        if (state.det < 25 || state.det > 88) cop -= 0.7;
-      } else {
-        cop = 3.8 - (state.ext - 28) * 0.075;
-        if (state.det < 25 || state.det > 88) cop -= 0.7;
-      }
-      cop = Math.max(1.2, Math.min(5.5, cop));
+      // Calcul thermodynamique R32 et mise à jour GTB + jauges BP/HP
+      computeR32State();
+      updateGtbAndManifold({ resetHistory: false, addSample: false, microJitter: false });
 
       document.getElementById("mCop").textContent = isRunning
-        ? `${state.det}% · COP ~ ${cop.toFixed(1)}`
+        ? `${state.det}% · COP ~ ${state.thermo.cop.toFixed(1)}`
         : `${state.det}% · Arrêt`;
 
       updateSegmentedButtons();
@@ -757,6 +1429,8 @@
 
       renderCasesBar();
       updateVisuals();
+      // Initialise un historique temporel propre au démarrage du cas pratique
+      updateGtbAndManifold({ resetHistory: true, addSample: false, microJitter: false });
     }
 
     // Écouteurs des contrôles manuels
@@ -918,7 +1592,7 @@
 
       doc.setFillColor(241, 245, 249);
       doc.setDrawColor(203, 213, 225);
-      doc.roundedRect(margin, y, contentWidth, 25, 2.5, 2.5, "FD");
+      doc.roundedRect(margin, y, contentWidth, 32, 2.5, 2.5, "FD");
 
       doc.setFontSize(9.2);
       doc.setTextColor(30, 41, 59);
@@ -952,7 +1626,25 @@
       doc.setFont("helvetica", "normal");
       doc.text(cleanPdfText(`${extLabel}  |  ${copLabel}`), margin + 129, y + 20.5);
 
-      y += 33;
+      // Ligne dédiée aux pressions BP/HP (R32) et températures d'évaporation / condensation
+      const tEvapStr = `${state.thermo.tEvap > 0 ? "+" : ""}${state.thermo.tEvap.toFixed(1)} °C`;
+      const tCondStr = `${state.thermo.tCond > 0 ? "+" : ""}${state.thermo.tCond.toFixed(1)} °C`;
+
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(2, 132, 199);
+      doc.text("Basse Pression (BP) :", margin + 4, y + 27.5);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(30, 41, 59);
+      doc.text(cleanPdfText(`${state.thermo.bp.toFixed(1)} bar (T_evap : ${tEvapStr})`), margin + 41, y + 27.5);
+
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(220, 38, 38);
+      doc.text("Haute Pression (HP) :", margin + 96, y + 27.5);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(30, 41, 59);
+      doc.text(cleanPdfText(`${state.thermo.hp.toFixed(1)} bar (T_cond : ${tCondStr})`), margin + 134, y + 27.5);
+
+      y += 40;
 
       // Section 2 : Détail du cas pratique en cours
       const currentIdx = state.currentCase;
@@ -1108,6 +1800,56 @@
 
     document.getElementById("exportPdfHeaderBtn").onclick = downloadPdfReport;
     document.getElementById("exportPdfBtn").onclick = downloadPdfReport;
+
+    // Boutons de contrôle de l'acquisition GTB (Pause/Reprise et Réinitialisation)
+    document.getElementById("toggleAcqBtn").onclick = () => {
+      state.gtb.paused = !state.gtb.paused;
+      const dot = document.getElementById("acqDot");
+      const statusText = document.getElementById("acqStatusText");
+      const icon = document.getElementById("toggleAcqIcon");
+      const label = document.getElementById("toggleAcqLabel");
+
+      if (state.gtb.paused) {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400";
+        statusText.textContent = "Acquisition GTB en pause (scrutation suspendue)";
+        icon.textContent = "▶";
+        label.textContent = "Reprendre Acquisition";
+      } else {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]";
+        statusText.textContent = "Acquisition temps réel des courbes GTB (pas de scrutation 1.5s)";
+        icon.textContent = "❚❚";
+        label.textContent = "Pause Acquisition";
+      }
+    };
+
+    document.getElementById("resetChartsBtn").onclick = () => {
+      state.gtb.energyKwh = 0;
+      state.gtb.copSum = 0;
+      state.gtb.copSamples = 0;
+      updateGtbAndManifold({ resetHistory: true, addSample: false, microJitter: false });
+    };
+
+    // Redessin propre lors du redimensionnement de la fenêtre
+    window.addEventListener("resize", () => {
+      drawPowerGtbChart();
+      drawTempGtbChart();
+    });
+
+    // Scrutation temps réel GTB toutes les 1.5 secondes (puissances, énergie cumulée kWh, COP moyen, courbes)
+    setInterval(() => {
+      if (state.gtb.paused) return;
+
+      computeR32State();
+
+      // Intégration énergétique sur pas de 1.5s (1.5 / 3600 h)
+      state.gtb.energyKwh += state.thermo.pElec * (1.5 / 3600);
+      if (state.comp !== "off" && state.thermo.cop > 0) {
+        state.gtb.copSum += state.thermo.cop;
+        state.gtb.copSamples += 1;
+      }
+
+      updateGtbAndManifold({ resetHistory: false, addSample: true, microJitter: true });
+    }, 1500);
 
     // Initialisation au chargement
     loadCase(0);
